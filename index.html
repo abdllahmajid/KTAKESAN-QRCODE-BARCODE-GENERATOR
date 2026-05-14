@@ -2473,9 +2473,9 @@ function generateQR(content) {
       correctLevel: ecLevel,
     });
 
-    setTimeout(() => {
+    setTimeout(async () => {
       if (state.logoEnabled && state.logoDataURL) {
-        overlayLogo(wrap, state.size);
+        await overlayLogo(wrap, state.size);
       }
       document.getElementById('preview-placeholder').style.display = 'none';
       wrap.style.display = 'flex';
@@ -2490,20 +2490,41 @@ function generateQR(content) {
 }
 
 function overlayLogo(wrap, size) {
-  const canvas = wrap.querySelector('canvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  const logoSize = size * 0.22;
-  const x = (size - logoSize) / 2;
-  const y = (size - logoSize) / 2;
-  const img = new Image();
-  img.onload = () => {
-    ctx.fillStyle = '#ffffff';
-    const pad = 6;
-    ctx.fillRect(x - pad, y - pad, logoSize + pad*2, logoSize + pad*2);
-    ctx.drawImage(img, x, y, logoSize, logoSize);
-  };
-  img.src = state.logoDataURL;
+  return new Promise((resolve) => {
+    const canvas = wrap.querySelector('canvas');
+    if (!canvas) { resolve(); return; }
+    const ctx = canvas.getContext('2d');
+    const logoSize = size * 0.22;
+    const x = (size - logoSize) / 2;
+    const y = (size - logoSize) / 2;
+    const img = new Image();
+    img.onload = () => {
+      // Gambar background putih di belakang logo
+      const pad = 6;
+      const r = 6; // border-radius
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      // rounded rect
+      const rx = x - pad, ry = y - pad, rw = logoSize + pad*2, rh = logoSize + pad*2;
+      ctx.beginPath();
+      ctx.moveTo(rx + r, ry);
+      ctx.lineTo(rx + rw - r, ry);
+      ctx.quadraticCurveTo(rx + rw, ry, rx + rw, ry + r);
+      ctx.lineTo(rx + rw, ry + rh - r);
+      ctx.quadraticCurveTo(rx + rw, ry + rh, rx + rw - r, ry + rh);
+      ctx.lineTo(rx + r, ry + rh);
+      ctx.quadraticCurveTo(rx, ry + rh, rx, ry + rh - r);
+      ctx.lineTo(rx, ry + r);
+      ctx.quadraticCurveTo(rx, ry, rx + r, ry);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      ctx.drawImage(img, x, y, logoSize, logoSize);
+      resolve();
+    };
+    img.onerror = () => resolve(); // jika logo gagal load, lanjut saja
+    img.src = state.logoDataURL;
+  });
 }
 
 /* ===================================
@@ -2589,12 +2610,55 @@ function removeLogo(e) {
    CANVAS HELPER — get final canvas
 =================================== */
 function getFinalCanvas() {
-  return new Promise((resolve) => {
+  // Helper: tambah margin standar ke canvas
+  function addMargin(srcCanvas, marginPx, bg) {
+    const c = document.createElement('canvas');
+    c.width  = srcCanvas.width  + marginPx * 2;
+    c.height = srcCanvas.height + marginPx * 2;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(srcCanvas, marginPx, marginPx);
+    return c;
+  }
+
+  return new Promise(async (resolve, reject) => {
     if (state.mainType === 'qr') {
       const qrWrap = document.getElementById('qr-canvas');
-      const canvas = qrWrap.querySelector('canvas');
-      if (canvas) resolve(canvas);
-      else reject('No QR canvas');
+      const srcCanvas = qrWrap.querySelector('canvas');
+      if (!srcCanvas) { reject(new Error('No QR canvas')); return; }
+
+      // Buat canvas baru (agar preview tidak berubah)
+      const copy = document.createElement('canvas');
+      copy.width  = srcCanvas.width;
+      copy.height = srcCanvas.height;
+      copy.getContext('2d').drawImage(srcCanvas, 0, 0);
+
+      // Overlay logo ke copy jika ada
+      if (state.logoEnabled && state.logoDataURL) {
+        const size = copy.width;
+        const logoSize = size * 0.22;
+        const x = (size - logoSize) / 2;
+        const y = (size - logoSize) / 2;
+        await new Promise((res) => {
+          const img = new Image();
+          img.onload = () => {
+            const pad = 6;
+            const ctx = copy.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(x - pad, y - pad, logoSize + pad * 2, logoSize + pad * 2);
+            ctx.drawImage(img, x, y, logoSize, logoSize);
+            res();
+          };
+          img.onerror = () => res();
+          img.src = state.logoDataURL;
+        });
+      }
+
+      // Margin standar QR: 4 modul ≈ ~13% ukuran, minimal 16px
+      const marginPx = Math.max(16, Math.round(copy.width * 0.065));
+      resolve(addMargin(copy, marginPx, state.bgColor));
+
     } else {
       const svg = document.getElementById('barcode-canvas');
       const svgData = new XMLSerializer().serializeToString(svg);
@@ -2602,6 +2666,7 @@ function getFinalCanvas() {
       const blob = new Blob([svgData], { type: 'image/svg+xml' });
       const url = URL.createObjectURL(blob);
       img.onload = () => {
+        // Render barcode ke canvas dulu
         const c = document.createElement('canvas');
         c.width = img.width; c.height = img.height;
         const ctx = c.getContext('2d');
@@ -2609,8 +2674,20 @@ function getFinalCanvas() {
         ctx.fillRect(0, 0, c.width, c.height);
         ctx.drawImage(img, 0, 0);
         URL.revokeObjectURL(url);
-        resolve(c);
+
+        // Margin standar barcode: 10px kiri-kanan, 8px atas-bawah
+        const mx = Math.max(10, Math.round(c.width * 0.04));
+        const my = Math.max(8,  Math.round(c.height * 0.06));
+        const final = document.createElement('canvas');
+        final.width  = c.width  + mx * 2;
+        final.height = c.height + my * 2;
+        const fctx = final.getContext('2d');
+        fctx.fillStyle = state.bgColor;
+        fctx.fillRect(0, 0, final.width, final.height);
+        fctx.drawImage(c, mx, my);
+        resolve(final);
       };
+      img.onerror = () => reject(new Error('SVG load failed'));
       img.src = url;
     }
   });
