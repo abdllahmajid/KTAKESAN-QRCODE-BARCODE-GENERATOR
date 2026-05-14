@@ -1,0 +1,3090 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f1923">
+<meta name="description" content="QR Code & Barcode Generator — TIM KTA Kesan Langitan">
+<title>KTA GEN — QR & Barcode Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+
+<!-- Libraries -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #0f1923;
+  --bg2:       #161f2c;
+  --bg3:       #1d2b3a;
+  --bg4:       #243344;
+  --surface:   #1a2535;
+  --line:      #2a3d52;
+  --line2:     #3a5068;
+  --brand:     #1d6fb8;
+  --brand2:    #2389e0;
+  --brand3:    #64b5f6;
+  --accent:    #f0a500;
+  --accent2:   #ffcb47;
+  --green:     #22c55e;
+  --red:       #ef4444;
+  --text:      #e8edf3;
+  --text2:     #94abbe;
+  --text3:     #607899;
+  --font-head: 'Syne', sans-serif;
+  --font-body: 'IBM Plex Sans', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --r:         8px;
+  --r2:        12px;
+  --r3:        16px;
+  --shadow:    0 4px 24px rgba(0,0,0,0.4);
+}
+
+[data-theme="light"] {
+  --bg:        #f0f4f8;
+  --bg2:       #ffffff;
+  --bg3:       #e8eef6;
+  --bg4:       #dce6f0;
+  --surface:   #ffffff;
+  --line:      #d0dcea;
+  --line2:     #b8cce0;
+  --brand:     #1558a0;
+  --brand2:    #1d6fb8;
+  --brand3:    #1d6fb8;
+  --accent:    #d48a00;
+  --accent2:   #f0a500;
+  --text:      #0f1923;
+  --text2:     #3a5068;
+  --text3:     #607899;
+  --shadow:    0 4px 24px rgba(0,0,0,0.08);
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-x: hidden;
+  transition: background .3s, color .3s;
+}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 3px; }
+
+/* ===== LAYOUT ===== */
+.app-wrapper {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+  width: 220px;
+  min-height: 100vh;
+  background: var(--bg2);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  left: 0; top: 0; bottom: 0;
+  z-index: 100;
+  transition: transform .3s;
+}
+
+.sidebar-brand {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--brand);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  padding: 3px 8px;
+  border-radius: 4px;
+  margin-bottom: 8px;
+}
+
+.brand-name {
+  font-family: var(--font-head);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.brand-name span { color: var(--brand3); }
+
+.brand-sub {
+  font-size: 11px;
+  color: var(--text3);
+  font-family: var(--font-mono);
+  margin-top: 4px;
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r);
+  cursor: pointer;
+  color: var(--text2);
+  font-size: 13px;
+  font-weight: 400;
+  transition: all .15s;
+  border: 1px solid transparent;
+  text-decoration: none;
+}
+
+.nav-item:hover {
+  background: var(--bg3);
+  color: var(--text);
+}
+
+.nav-item.active {
+  background: var(--brand);
+  color: #fff;
+  font-weight: 500;
+}
+
+.nav-item svg {
+  width: 16px; height: 16px;
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.nav-label { font-family: var(--font-mono); font-size: 12px; }
+
+.sidebar-footer {
+  padding: 16px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text2);
+  font-size: 12px;
+  font-family: var(--font-mono);
+  transition: all .15s;
+}
+
+.theme-toggle:hover { background: var(--bg3); color: var(--text); }
+
+/* ===== MAIN CONTENT ===== */
+.main-content {
+  flex: 1;
+  margin-left: 220px;
+  min-height: 100vh;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== TOP BAR ===== */
+.topbar {
+  height: 56px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+.topbar-title {
+  font-family: var(--font-head);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.topbar-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  border: 1px solid var(--line2);
+  color: var(--text3);
+}
+
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+/* ===== PAGES ===== */
+.page { display: none; padding: 24px; flex: 1; }
+.page.active { display: block; }
+
+/* ===== HOME PAGE ===== */
+.hero {
+  background: linear-gradient(135deg, var(--bg2) 0%, var(--bg3) 100%);
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  padding: 48px 40px;
+  margin-bottom: 28px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::before {
+  content: 'KTA';
+  position: absolute;
+  right: -20px; top: -30px;
+  font-family: var(--font-head);
+  font-size: 180px;
+  font-weight: 800;
+  color: var(--brand);
+  opacity: 0.04;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.hero-kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--brand3);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.hero h1 {
+  font-family: var(--font-head);
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  margin-bottom: 16px;
+}
+
+.hero h1 span { color: var(--brand3); }
+
+.hero p {
+  color: var(--text2);
+  font-size: 15px;
+  max-width: 560px;
+  line-height: 1.7;
+  margin-bottom: 32px;
+}
+
+.hero-cta {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: var(--r);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: var(--font-mono);
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all .2s;
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--brand);
+  color: #fff;
+  border-color: var(--brand);
+}
+
+.btn-primary:hover { background: var(--brand2); border-color: var(--brand2); transform: translateY(-1px); }
+
+.btn-secondary {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--line2);
+}
+
+.btn-secondary:hover { background: var(--bg3); border-color: var(--text3); }
+
+.btn-accent {
+  background: var(--accent);
+  color: #0f1923;
+  border-color: var(--accent);
+}
+
+.btn-accent:hover { background: var(--accent2); transform: translateY(-1px); }
+
+.btn-sm { padding: 7px 14px; font-size: 12px; }
+.btn-icon { padding: 8px; }
+
+.btn svg { width: 15px; height: 15px; }
+
+.mode-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.mode-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  padding: 28px 24px;
+  cursor: pointer;
+  transition: all .2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.mode-card::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--brand);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .2s;
+}
+
+.mode-card:hover {
+  border-color: var(--brand);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+
+.mode-card:hover::after { transform: scaleX(1); }
+
+.mode-card-icon {
+  width: 44px; height: 44px;
+  background: var(--bg3);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 16px;
+}
+
+.mode-card-icon svg { width: 22px; height: 22px; color: var(--brand3); }
+
+.mode-card h3 {
+  font-family: var(--font-head);
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.mode-card p { color: var(--text2); font-size: 13px; line-height: 1.6; }
+
+.mode-card-badge {
+  position: absolute;
+  top: 16px; right: 16px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: var(--bg3);
+  border: 1px solid var(--line);
+  color: var(--text3);
+}
+
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 16px;
+}
+
+.stat-num {
+  font-family: var(--font-head);
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--brand3);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.stat-label { font-size: 12px; color: var(--text3); font-family: var(--font-mono); }
+
+/* ===== SINGLE PAGE ===== */
+.single-layout {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  overflow: hidden;
+}
+
+.panel-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.panel-title {
+  font-family: var(--font-head);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.panel-step {
+  width: 20px; height: 20px;
+  background: var(--brand);
+  color: #fff;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.panel-body { padding: 20px; }
+
+/* Form elements */
+.form-group { margin-bottom: 18px; }
+
+.form-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text3);
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.form-label span {
+  color: var(--accent);
+  font-size: 10px;
+}
+
+.form-control {
+  width: 100%;
+  padding: 9px 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  color: var(--text);
+  font-size: 13px;
+  font-family: var(--font-body);
+  transition: border-color .15s;
+  outline: none;
+}
+
+.form-control:focus { border-color: var(--brand); }
+.form-control::placeholder { color: var(--text3); }
+
+textarea.form-control {
+  resize: vertical;
+  min-height: 80px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+select.form-control {
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23607899' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 32px;
+}
+
+.form-error {
+  font-size: 11px;
+  color: var(--red);
+  font-family: var(--font-mono);
+  margin-top: 5px;
+  display: none;
+}
+
+.form-error.show { display: block; }
+
+/* Type selector tabs */
+.type-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+
+.type-tab {
+  flex: 1;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--text2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all .15s;
+  text-align: center;
+  font-weight: 500;
+}
+
+.type-tab:hover { border-color: var(--brand); color: var(--text); }
+.type-tab.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+/* Sub-type select */
+.subtype-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+
+.subtype-btn {
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--text2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all .15s;
+  text-align: center;
+}
+
+.subtype-btn:hover { border-color: var(--line2); color: var(--text); }
+.subtype-btn.active { background: var(--bg3); border-color: var(--brand3); color: var(--brand3); }
+
+/* Color row */
+.color-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.color-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  transition: border-color .15s;
+}
+
+.color-input-wrap:focus-within { border-color: var(--brand); }
+
+.color-swatch {
+  width: 24px; height: 24px;
+  border-radius: 4px;
+  border: 1px solid var(--line2);
+  cursor: pointer;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.color-swatch input[type=color] {
+  width: 200%; height: 200%;
+  border: none;
+  padding: 0;
+  margin: -50%;
+  cursor: pointer;
+  background: none;
+}
+
+.color-hex {
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  width: 100%;
+  outline: none;
+}
+
+/* Size range */
+.range-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.range-wrap input[type=range] {
+  flex: 1;
+  height: 4px;
+  appearance: none;
+  background: var(--line2);
+  border-radius: 2px;
+  outline: none;
+}
+
+.range-wrap input[type=range]::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px; height: 16px;
+  background: var(--brand);
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid var(--bg);
+}
+
+.range-val {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--brand3);
+  min-width: 45px;
+  text-align: right;
+}
+
+/* EC Level buttons */
+.ec-row {
+  display: flex;
+  gap: 6px;
+}
+
+.ec-btn {
+  flex: 1;
+  padding: 7px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--text2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  text-align: center;
+  transition: all .15s;
+}
+
+.ec-btn:hover { border-color: var(--brand); color: var(--text); }
+.ec-btn.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+/* Format pills */
+.format-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.fmt-btn {
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--text2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all .15s;
+}
+
+.fmt-btn:hover { border-color: var(--brand3); color: var(--brand3); }
+.fmt-btn.active { background: var(--accent); border-color: var(--accent); color: #0f1923; font-weight: 500; }
+
+/* Logo upload */
+.logo-upload {
+  border: 1px dashed var(--line2);
+  border-radius: var(--r);
+  padding: 14px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .15s;
+  font-size: 12px;
+  color: var(--text3);
+  font-family: var(--font-mono);
+}
+
+.logo-upload:hover { border-color: var(--brand); color: var(--brand3); background: var(--bg3); }
+.logo-upload input { display: none; }
+
+.logo-preview-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.logo-thumb {
+  width: 40px; height: 40px;
+  border-radius: var(--r);
+  object-fit: contain;
+  background: var(--bg3);
+  border: 1px solid var(--line);
+  padding: 3px;
+}
+
+/* ===== PREVIEW PANEL ===== */
+.preview-panel {
+  position: sticky;
+  top: 76px;
+}
+
+.preview-canvas-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  border-radius: var(--r);
+  padding: 32px;
+  min-height: 300px;
+  margin-bottom: 16px;
+  position: relative;
+}
+
+.preview-canvas-wrap.bg-white { background: #ffffff; }
+
+#qr-canvas canvas, #qr-canvas img { border-radius: 4px; }
+
+#barcode-canvas { max-width: 100%; }
+
+.preview-placeholder {
+  text-align: center;
+  color: var(--text3);
+}
+
+.preview-placeholder svg {
+  width: 48px; height: 48px;
+  margin-bottom: 12px;
+  opacity: 0.3;
+}
+
+.preview-placeholder p {
+  font-size: 12px;
+  font-family: var(--font-mono);
+}
+
+.download-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.download-btn-row {
+  display: flex;
+  gap: 8px;
+}
+
+.download-btn-row .btn { flex: 1; justify-content: center; }
+
+/* ===== BULK PAGE ===== */
+.bulk-stepper {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin-bottom: 28px;
+}
+
+.step-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+}
+
+.step-num {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--bg3);
+  border: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text3);
+  flex-shrink: 0;
+  transition: all .3s;
+}
+
+.step-item.active .step-num {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
+.step-item.done .step-num {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+
+.step-info { flex: 1; }
+.step-label { font-size: 12px; font-weight: 500; font-family: var(--font-mono); color: var(--text); }
+.step-sub { font-size: 11px; color: var(--text3); }
+
+.step-connector {
+  width: 24px; height: 1px;
+  background: var(--line);
+  flex-shrink: 0;
+}
+
+/* Drop zone */
+.dropzone {
+  border: 2px dashed var(--line2);
+  border-radius: var(--r2);
+  padding: 60px 40px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .2s;
+  margin-bottom: 20px;
+}
+
+.dropzone:hover, .dropzone.drag-over {
+  border-color: var(--brand);
+  background: rgba(29,111,184,0.05);
+}
+
+.dropzone-icon {
+  width: 56px; height: 56px;
+  margin: 0 auto 16px;
+  background: var(--bg3);
+  border-radius: var(--r2);
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line);
+}
+
+.dropzone-icon svg { width: 26px; height: 26px; color: var(--brand3); }
+
+.dropzone h3 {
+  font-family: var(--font-head);
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.dropzone p { color: var(--text2); font-size: 13px; }
+.dropzone input { display: none; }
+
+/* Progress */
+.progress-wrap { margin: 16px 0; }
+.progress-label {
+  display: flex; justify-content: space-between;
+  font-size: 12px; font-family: var(--font-mono);
+  color: var(--text2); margin-bottom: 8px;
+}
+
+.progress-bar-bg {
+  height: 8px;
+  background: var(--bg3);
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--brand), var(--brand2));
+  border-radius: 4px;
+  transition: width .3s;
+  width: 0%;
+}
+
+/* Bulk preview grid */
+.bulk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.bulk-thumb {
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 12px;
+  text-align: center;
+}
+
+.bulk-thumb img, .bulk-thumb canvas, .bulk-thumb svg {
+  max-width: 100%; height: 80px;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto 8px;
+}
+
+.bulk-thumb-name {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text3);
+  word-break: break-all;
+}
+
+/* Table */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-family: var(--font-mono);
+}
+
+.data-table th {
+  text-align: left;
+  padding: 8px 12px;
+  background: var(--bg3);
+  color: var(--text3);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--line);
+}
+
+.data-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text2);
+}
+
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: var(--bg3); color: var(--text); }
+
+/* ===== HISTORY PAGE ===== */
+.history-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+.history-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  overflow: hidden;
+  transition: all .2s;
+}
+
+.history-card:hover {
+  border-color: var(--brand);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+
+.history-card-img {
+  background: var(--bg);
+  padding: 16px;
+  min-height: 120px;
+  display: flex; align-items: center; justify-content: center;
+  border-bottom: 1px solid var(--line);
+}
+
+.history-card-img img, .history-card-img canvas, .history-card-img svg {
+  max-width: 88px; max-height: 88px;
+}
+
+.history-card-info { padding: 12px; }
+
+.history-card-type {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--brand3);
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.history-card-content {
+  font-size: 12px;
+  color: var(--text2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 10px;
+}
+
+.history-card-date {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text3);
+  margin-bottom: 10px;
+}
+
+.history-card-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.history-card-actions .btn { flex: 1; justify-content: center; padding: 5px 8px; font-size: 10px; }
+
+/* Favorite star */
+.fav-btn {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  color: var(--text3);
+  transition: all .15s;
+  flex-shrink: 0;
+}
+
+.fav-btn:hover { border-color: var(--accent); color: var(--accent); }
+.fav-btn.active { background: var(--accent); border-color: var(--accent); color: #0f1923; }
+.fav-btn svg { width: 13px; height: 13px; }
+
+.history-toolbar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  align-items: center;
+}
+
+.history-toolbar .form-control { max-width: 280px; }
+
+/* ===== GUIDE PAGE ===== */
+.guide-section { margin-bottom: 32px; }
+.guide-section h2 {
+  font-family: var(--font-head);
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.guide-step {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+.guide-step-num {
+  width: 28px; height: 28px;
+  background: var(--brand);
+  color: #fff;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.guide-step-text h4 { font-size: 13px; font-weight: 500; margin-bottom: 3px; }
+.guide-step-text p { font-size: 12px; color: var(--text2); }
+
+.code-block {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--brand3);
+  overflow-x: auto;
+  white-space: pre;
+  margin-top: 12px;
+}
+
+.barcode-types-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.btype-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 12px 14px;
+}
+
+.btype-name { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--text); margin-bottom: 3px; }
+.btype-desc { font-size: 11px; color: var(--text3); }
+
+/* ===== ABOUT PAGE ===== */
+.about-hero {
+  text-align: center;
+  padding: 40px 20px;
+  margin-bottom: 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+}
+
+.about-logo {
+  width: 72px; height: 72px;
+  background: var(--brand);
+  border-radius: var(--r2);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 20px;
+  font-family: var(--font-head);
+  font-size: 28px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.credits-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.credit-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 14px;
+}
+
+.credit-name { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--brand3); margin-bottom: 3px; }
+.credit-use { font-size: 11px; color: var(--text3); }
+
+/* ===== BOTTOM NAV (mobile) ===== */
+.bottom-nav {
+  display: none;
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: var(--bg2);
+  border-top: 1px solid var(--line);
+  padding: 8px 0 12px;
+  z-index: 100;
+}
+
+.bottom-nav-inner {
+  display: flex;
+  justify-content: space-around;
+}
+
+.bottom-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 14px;
+  cursor: pointer;
+  color: var(--text3);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  transition: color .15s;
+}
+
+.bottom-nav-item svg { width: 20px; height: 20px; }
+.bottom-nav-item.active { color: var(--brand3); }
+
+/* ===== NOTIFICATION TOAST ===== */
+.toast {
+  position: fixed;
+  bottom: 24px; right: 24px;
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 12px 18px;
+  font-size: 13px;
+  font-family: var(--font-mono);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  z-index: 999;
+  transform: translateY(100px);
+  opacity: 0;
+  transition: all .3s;
+  display: flex; align-items: center; gap: 10px;
+  max-width: 300px;
+}
+
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.success { border-color: var(--green); }
+.toast.error { border-color: var(--red); }
+
+.toast-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  flex-shrink: 0;
+}
+
+.toast.error .toast-dot { background: var(--red); }
+
+/* ===== SWITCH TOGGLE ===== */
+.switch-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text2);
+  font-family: var(--font-mono);
+}
+
+.switch {
+  position: relative;
+  width: 36px; height: 20px;
+}
+
+.switch input { opacity: 0; width: 0; height: 0; }
+
+.switch-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: var(--bg3);
+  border-radius: 20px;
+  border: 1px solid var(--line2);
+  transition: .2s;
+}
+
+.switch-slider::before {
+  content: '';
+  position: absolute;
+  height: 14px; width: 14px;
+  left: 2px; bottom: 2px;
+  background: var(--text3);
+  border-radius: 50%;
+  transition: .2s;
+}
+
+.switch input:checked + .switch-slider { background: var(--brand); border-color: var(--brand); }
+.switch input:checked + .switch-slider::before { transform: translateX(16px); background: #fff; }
+
+/* ===== DIVIDER ===== */
+.divider {
+  height: 1px;
+  background: var(--line);
+  margin: 16px 0;
+}
+
+/* ===== BADGE ===== */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.badge-blue { background: rgba(29,111,184,0.15); color: var(--brand3); border: 1px solid rgba(29,111,184,0.3); }
+.badge-green { background: rgba(34,197,94,0.12); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+.badge-amber { background: rgba(240,165,0,0.12); color: var(--accent); border: 1px solid rgba(240,165,0,0.3); }
+
+/* ===== SEPARATOR ===== */
+.section-sep {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0 16px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text3);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.section-sep::before, .section-sep::after {
+  content: '';
+  flex: 1; height: 1px;
+  background: var(--line);
+}
+
+/* ===== PAGE HEADER ===== */
+.page-header {
+  margin-bottom: 24px;
+}
+
+.page-header h2 {
+  font-family: var(--font-head);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: 4px;
+}
+
+.page-header p {
+  color: var(--text2);
+  font-size: 13px;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 900px) {
+  .single-layout { grid-template-columns: 1fr; }
+  .preview-panel { position: static; }
+}
+
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .main-content { margin-left: 0; padding-bottom: 70px; }
+  .bottom-nav { display: block; }
+  .mode-cards { grid-template-columns: 1fr; }
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  .hero h1 { font-size: 26px; }
+  .hero { padding: 28px 20px; }
+  .topbar { padding: 0 16px; }
+  .page { padding: 16px; }
+}
+
+@media (max-width: 480px) {
+  .color-row { grid-template-columns: 1fr; }
+  .subtype-grid { grid-template-columns: 1fr 1fr 1fr; }
+}
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.page.active { animation: fadeIn .2s ease; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 1s linear infinite; }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-badge">
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      TIM KTA
+    </div>
+    <div class="brand-name">KTA <span>GEN</span></div>
+    <div class="brand-sub">v1.0 · Kesan Langitan</div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-item active" data-nav="home" onclick="navigateTo('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span class="nav-label">Beranda</span>
+    </div>
+    <div class="nav-item" data-nav="single" onclick="navigateTo('single')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h7v7h-7z"/></svg>
+      <span class="nav-label">Single Mode</span>
+    </div>
+    <div class="nav-item" data-nav="bulk" onclick="navigateTo('bulk')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+      <span class="nav-label">Bulk Mode</span>
+    </div>
+    <div class="nav-item" data-nav="history" onclick="navigateTo('history')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span class="nav-label">Riwayat</span>
+    </div>
+    <div class="nav-item" data-nav="guide" onclick="navigateTo('guide')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+      <span class="nav-label">Panduan</span>
+    </div>
+    <div class="nav-item" data-nav="about" onclick="navigateTo('about')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span class="nav-label">Tentang</span>
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    <button class="theme-toggle" onclick="toggleTheme()">
+      <svg id="theme-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
+      <span id="theme-label">Terang</span>
+    </button>
+    <span class="badge badge-green">Offline</span>
+  </div>
+</nav>
+
+<!-- Main -->
+<div class="main-content">
+  <!-- Topbar -->
+  <div class="topbar">
+    <button class="btn btn-secondary btn-icon" id="menu-btn" onclick="toggleSidebar()" style="display:none">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <span class="topbar-title" id="topbar-title">Beranda</span>
+    <span class="topbar-badge" id="topbar-badge">KTA GEN</span>
+    <div class="topbar-right">
+      <span id="history-count-badge" class="badge badge-amber" style="display:none">0 tersimpan</span>
+    </div>
+  </div>
+
+  <!-- ===== PAGE: HOME ===== -->
+  <div class="page active" id="page-home">
+    <div class="hero">
+      <div class="hero-kicker">▸ TIM KTA KESAN LANGITAN · Generator Resmi</div>
+      <h1>QR Code & Barcode<br><span>Generator</span></h1>
+      <p>Buat QR Code dan Barcode profesional secara instan langsung di browser — tanpa upload ke server, tanpa internet. Satu file, semua fitur.</p>
+      <div class="hero-cta">
+        <button class="btn btn-primary" onclick="navigateTo('single')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h7v7h-7z"/></svg>
+          Single Mode
+        </button>
+        <button class="btn btn-accent" onclick="navigateTo('bulk')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Bulk Mode — CSV
+        </button>
+        <button class="btn btn-secondary" onclick="navigateTo('guide')">Panduan</button>
+      </div>
+    </div>
+
+    <div class="mode-cards">
+      <div class="mode-card" onclick="navigateTo('single')">
+        <div class="mode-card-badge">INSTAN</div>
+        <div class="mode-card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h7v7h-7z"/></svg>
+        </div>
+        <h3>Single Mode</h3>
+        <p>Generate 1 QR Code atau Barcode dengan preview real-time. Konfigurasi warna, ukuran, logo overlay, dan format output.</p>
+      </div>
+      <div class="mode-card" onclick="navigateTo('bulk')">
+        <div class="mode-card-badge">MASSAL</div>
+        <div class="mode-card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+        </div>
+        <h3>Bulk Mode</h3>
+        <p>Upload CSV/Excel berisi ratusan data, generate semua sekaligus, dan download sebagai satu file ZIP terstruktur.</p>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-num">10+</div>
+        <div class="stat-label">Format kode</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">4</div>
+        <div class="stat-label">Format output</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">50</div>
+        <div class="stat-label">Riwayat tersimpan</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">0</div>
+        <div class="stat-label">Data ke server</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PAGE: SINGLE ===== -->
+  <div class="page" id="page-single">
+    <div class="page-header">
+      <h2>Single Mode</h2>
+      <p>Generate satu kode dengan konfigurasi penuh dan preview real-time</p>
+    </div>
+    <div class="single-layout">
+      <!-- Left: Config Panel -->
+      <div>
+        <!-- Step 1: Tipe -->
+        <div class="panel" style="margin-bottom:16px">
+          <div class="panel-header">
+            <div class="panel-step">1</div>
+            <div class="panel-title">Pilih Jenis Kode</div>
+          </div>
+          <div class="panel-body">
+            <div class="type-tabs">
+              <button class="type-tab active" onclick="setMainType('qr', this)">QR Code</button>
+              <button class="type-tab" onclick="setMainType('barcode', this)">Barcode</button>
+            </div>
+
+            <!-- QR subtypes -->
+            <div id="qr-subtypes">
+              <div class="form-label">Format konten QR</div>
+              <div class="subtype-grid">
+                <button class="subtype-btn active" onclick="setQRSubtype('text', this)">Teks</button>
+                <button class="subtype-btn" onclick="setQRSubtype('url', this)">URL</button>
+                <button class="subtype-btn" onclick="setQRSubtype('wifi', this)">WiFi</button>
+                <button class="subtype-btn" onclick="setQRSubtype('email', this)">Email</button>
+                <button class="subtype-btn" onclick="setQRSubtype('phone', this)">Telepon</button>
+                <button class="subtype-btn" onclick="setQRSubtype('sms', this)">SMS</button>
+              </div>
+            </div>
+
+            <!-- Barcode subtypes -->
+            <div id="barcode-subtypes" style="display:none">
+              <div class="form-label">Format barcode</div>
+              <div class="subtype-grid">
+                <button class="subtype-btn active" onclick="setBarcodeSubtype('CODE128', this)">CODE128</button>
+                <button class="subtype-btn" onclick="setBarcodeSubtype('EAN13', this)">EAN-13</button>
+                <button class="subtype-btn" onclick="setBarcodeSubtype('EAN8', this)">EAN-8</button>
+                <button class="subtype-btn" onclick="setBarcodeSubtype('UPC', this)">UPC-A</button>
+                <button class="subtype-btn" onclick="setBarcodeSubtype('CODE39', this)">CODE39</button>
+                <button class="subtype-btn" onclick="setBarcodeSubtype('ITF14', this)">ITF-14</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Konten -->
+        <div class="panel" style="margin-bottom:16px">
+          <div class="panel-header">
+            <div class="panel-step">2</div>
+            <div class="panel-title">Isi Konten</div>
+          </div>
+          <div class="panel-body">
+            <!-- Text/URL/Phone input -->
+            <div id="input-text-group" class="form-group">
+              <label class="form-label" id="content-label">Teks atau URL <span>*</span></label>
+              <textarea class="form-control" id="content-input" rows="3" placeholder="Masukkan teks di sini..." oninput="onContentChange()"></textarea>
+              <div class="form-error" id="content-error">Konten tidak valid</div>
+            </div>
+
+            <!-- WiFi fields -->
+            <div id="input-wifi-group" style="display:none">
+              <div class="form-group">
+                <label class="form-label">SSID (Nama WiFi) <span>*</span></label>
+                <input type="text" class="form-control" id="wifi-ssid" placeholder="NamaWiFiSaya" oninput="onContentChange()">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Password</label>
+                <input type="text" class="form-control" id="wifi-pass" placeholder="Password123" oninput="onContentChange()">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Enkripsi</label>
+                <select class="form-control" id="wifi-enc" onchange="onContentChange()">
+                  <option value="WPA">WPA/WPA2</option>
+                  <option value="WEP">WEP</option>
+                  <option value="">Tidak Ada</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Email fields -->
+            <div id="input-email-group" style="display:none">
+              <div class="form-group">
+                <label class="form-label">Alamat Email <span>*</span></label>
+                <input type="email" class="form-control" id="email-to" placeholder="tujuan@example.com" oninput="onContentChange()">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Subjek</label>
+                <input type="text" class="form-control" id="email-subject" placeholder="Subjek email" oninput="onContentChange()">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Pesan</label>
+                <textarea class="form-control" id="email-body" rows="2" placeholder="Isi pesan..." oninput="onContentChange()"></textarea>
+              </div>
+            </div>
+
+            <!-- SMS fields -->
+            <div id="input-sms-group" style="display:none">
+              <div class="form-group">
+                <label class="form-label">Nomor HP <span>*</span></label>
+                <input type="tel" class="form-control" id="sms-to" placeholder="+628123456789" oninput="onContentChange()">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Pesan</label>
+                <textarea class="form-control" id="sms-body" rows="2" placeholder="Isi SMS..." oninput="onContentChange()"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: Konfigurasi -->
+        <div class="panel" style="margin-bottom:16px">
+          <div class="panel-header">
+            <div class="panel-step">3</div>
+            <div class="panel-title">Konfigurasi & Tampilan</div>
+          </div>
+          <div class="panel-body">
+            <!-- Warna -->
+            <div class="form-group">
+              <div class="color-row">
+                <div>
+                  <label class="form-label">Warna kode</label>
+                  <div class="color-input-wrap">
+                    <div class="color-swatch">
+                      <input type="color" id="fg-color" value="#000000" oninput="syncColorHex('fg-color','fg-hex'); onContentChange()">
+                    </div>
+                    <input type="text" class="color-hex" id="fg-hex" value="#000000" maxlength="7" oninput="syncColorPicker('fg-hex','fg-color'); onContentChange()">
+                  </div>
+                </div>
+                <div>
+                  <label class="form-label">Warna latar</label>
+                  <div class="color-input-wrap">
+                    <div class="color-swatch" style="background:#fff">
+                      <input type="color" id="bg-color" value="#ffffff" oninput="syncColorHex('bg-color','bg-hex'); onContentChange()">
+                    </div>
+                    <input type="text" class="color-hex" id="bg-hex" value="#ffffff" maxlength="7" oninput="syncColorPicker('bg-hex','bg-color'); onContentChange()">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Ukuran -->
+            <div class="form-group">
+              <label class="form-label">Ukuran output</label>
+              <div class="range-wrap">
+                <input type="range" id="size-range" min="100" max="600" value="300" step="10" oninput="updateSizeLabel(); onContentChange()">
+                <span class="range-val" id="size-val">300 px</span>
+              </div>
+            </div>
+
+            <!-- QR-only options -->
+            <div id="qr-options">
+              <!-- Error Correction -->
+              <div class="form-group">
+                <label class="form-label">Level koreksi error (QR)</label>
+                <div class="ec-row">
+                  <button class="ec-btn" onclick="setEC('L', this)" title="7% restorasi">L</button>
+                  <button class="ec-btn active" onclick="setEC('M', this)" title="15% restorasi">M</button>
+                  <button class="ec-btn" onclick="setEC('Q', this)" title="25% restorasi">Q</button>
+                  <button class="ec-btn" onclick="setEC('H', this)" title="30% restorasi">H</button>
+                </div>
+              </div>
+
+              <!-- Margin -->
+              <div class="form-group">
+                <label class="form-label">Margin / quiet zone</label>
+                <div class="range-wrap">
+                  <input type="range" id="margin-range" min="0" max="10" value="4" step="1" oninput="updateMarginLabel(); onContentChange()">
+                  <span class="range-val" id="margin-val">4</span>
+                </div>
+              </div>
+
+              <!-- Logo overlay -->
+              <div class="form-group">
+                <div class="switch-wrap" style="margin-bottom:10px">
+                  <label class="switch">
+                    <input type="checkbox" id="logo-toggle" onchange="toggleLogoOption(); onContentChange()">
+                    <span class="switch-slider"></span>
+                  </label>
+                  <span>Logo overlay di tengah QR</span>
+                </div>
+                <div id="logo-option" style="display:none">
+                  <div class="logo-upload" onclick="document.getElementById('logo-file').click()">
+                    <input type="file" id="logo-file" accept="image/*" onchange="onLogoUpload(this)">
+                    <div id="logo-placeholder">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin:0 auto 6px;display:block;opacity:.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                      Klik untuk upload logo (PNG/SVG)
+                    </div>
+                    <div id="logo-preview-container" style="display:none">
+                      <div class="logo-preview-wrap">
+                        <img id="logo-img" class="logo-thumb" src="" alt="logo">
+                        <div>
+                          <div style="font-size:12px;color:var(--text2);" id="logo-filename">logo.png</div>
+                          <div style="font-size:11px;color:var(--text3)">Error correction otomatis → H</div>
+                        </div>
+                        <button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="removeLogo(event)">Hapus</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Barcode-only options -->
+            <div id="barcode-options" style="display:none">
+              <div class="form-group">
+                <div class="switch-wrap">
+                  <label class="switch">
+                    <input type="checkbox" id="show-text-toggle" checked onchange="onContentChange()">
+                    <span class="switch-slider"></span>
+                  </label>
+                  <span>Tampilkan teks di bawah barcode</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Format output -->
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">Format download</label>
+              <div class="format-row">
+                <button class="fmt-btn active" onclick="setFormat('png', this)">PNG</button>
+                <button class="fmt-btn" onclick="setFormat('svg', this)">SVG</button>
+                <button class="fmt-btn" onclick="setFormat('jpeg', this)">JPEG</button>
+                <button class="fmt-btn" onclick="setFormat('pdf', this)">PDF</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nama file -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-step">4</div>
+            <div class="panel-title">Download</div>
+          </div>
+          <div class="panel-body">
+            <div class="form-group">
+              <label class="form-label">Nama file</label>
+              <input type="text" class="form-control" id="filename-input" placeholder="kode-kta-001" value="kode-kta-001">
+            </div>
+            <div class="download-actions">
+              <div class="download-btn-row">
+                <button class="btn btn-primary" onclick="downloadCode()" id="download-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Download
+                </button>
+                <button class="btn btn-secondary" onclick="saveToHistory()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                  Simpan
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Preview -->
+      <div class="preview-panel">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Preview Real-time</div>
+            <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
+              <span id="preview-status" class="badge badge-blue" style="display:none">Siap</span>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="preview-canvas-wrap" id="preview-wrap" style="background:#ffffff">
+              <div class="preview-placeholder" id="preview-placeholder">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h7v7h-7z"/></svg>
+                <p>Isi konten untuk melihat preview</p>
+              </div>
+              <div id="qr-canvas" style="display:none"></div>
+              <svg id="barcode-canvas" style="display:none"></svg>
+            </div>
+
+            <!-- Info panel -->
+            <div id="preview-info" style="display:none">
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px">
+                <div style="background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:10px;text-align:center">
+                  <div style="font-family:var(--font-mono);font-size:18px;font-weight:600;color:var(--brand3)" id="info-size">—</div>
+                  <div style="font-size:10px;color:var(--text3);font-family:var(--font-mono);margin-top:2px">Ukuran</div>
+                </div>
+                <div style="background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:10px;text-align:center">
+                  <div style="font-family:var(--font-mono);font-size:18px;font-weight:600;color:var(--brand3)" id="info-type">—</div>
+                  <div style="font-size:10px;color:var(--text3);font-family:var(--font-mono);margin-top:2px">Tipe</div>
+                </div>
+                <div style="background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:10px;text-align:center">
+                  <div style="font-family:var(--font-mono);font-size:18px;font-weight:600;color:var(--brand3)" id="info-chars">—</div>
+                  <div style="font-size:10px;color:var(--text3);font-family:var(--font-mono);margin-top:2px">Karakter</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PAGE: BULK ===== -->
+  <div class="page" id="page-bulk">
+    <div class="page-header">
+      <h2>Bulk Mode</h2>
+      <p>Upload CSV/Excel, generate ratusan kode sekaligus, download ZIP</p>
+    </div>
+
+    <!-- Stepper -->
+    <div class="bulk-stepper">
+      <div class="step-item active" id="step-1">
+        <div class="step-num">1</div>
+        <div class="step-info">
+          <div class="step-label">Upload CSV</div>
+          <div class="step-sub">Upload file data</div>
+        </div>
+      </div>
+      <div class="step-connector"></div>
+      <div class="step-item" id="step-2">
+        <div class="step-num">2</div>
+        <div class="step-info">
+          <div class="step-label">Validasi & Generate</div>
+          <div class="step-sub">Cek data & proses</div>
+        </div>
+      </div>
+      <div class="step-connector"></div>
+      <div class="step-item" id="step-3">
+        <div class="step-num">3</div>
+        <div class="step-info">
+          <div class="step-label">Download ZIP</div>
+          <div class="step-sub">Ambil semua hasil</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Template Panel -->
+    <div class="panel" style="margin-bottom:20px" id="bulk-template-panel">
+      <div class="panel-header">
+        <div class="panel-step">⚙</div>
+        <div class="panel-title">Template Output Bulk</div>
+        <span style="font-size:11px;color:var(--text3);margin-left:auto;font-family:var(--font-mono)">Berlaku untuk semua item yang digenerate</span>
+      </div>
+      <div class="panel-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px">
+
+          <!-- Tipe default -->
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Tipe default (jika CSV tidak ada kolom type)</label>
+            <select class="form-control" id="bulk-default-type">
+              <option value="qr">QR Code</option>
+              <option value="code128">Barcode CODE128</option>
+              <option value="ean13">Barcode EAN-13</option>
+              <option value="ean8">Barcode EAN-8</option>
+              <option value="code39">Barcode CODE39</option>
+            </select>
+          </div>
+
+          <!-- Ukuran -->
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Ukuran output (px)</label>
+            <div class="range-wrap">
+              <input type="range" id="bulk-size" min="100" max="600" value="300" step="10" oninput="document.getElementById('bulk-size-val').textContent = this.value + ' px'">
+              <span class="range-val" id="bulk-size-val">300 px</span>
+            </div>
+          </div>
+
+          <!-- Margin -->
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Margin / quiet zone (modul)</label>
+            <div class="range-wrap">
+              <input type="range" id="bulk-margin" min="0" max="10" value="4" step="1" oninput="document.getElementById('bulk-margin-val').textContent = this.value">
+              <span class="range-val" id="bulk-margin-val">4</span>
+            </div>
+          </div>
+
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px">
+
+          <!-- Warna foreground default -->
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Warna kode default (jika CSV tidak ada kolom foreground)</label>
+            <div class="color-input-wrap">
+              <div class="color-swatch">
+                <input type="color" id="bulk-fg-color" value="#000000" oninput="document.getElementById('bulk-fg-hex').value = this.value">
+              </div>
+              <input type="text" class="color-hex" id="bulk-fg-hex" value="#000000" maxlength="7" oninput="if(this.value.length===7) document.getElementById('bulk-fg-color').value = this.value">
+            </div>
+          </div>
+
+          <!-- Warna background default -->
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Warna latar default (jika CSV tidak ada kolom background)</label>
+            <div class="color-input-wrap">
+              <div class="color-swatch" style="background:#fff">
+                <input type="color" id="bulk-bg-color" value="#ffffff" oninput="document.getElementById('bulk-bg-hex').value = this.value">
+              </div>
+              <input type="text" class="color-hex" id="bulk-bg-hex" value="#ffffff" maxlength="7" oninput="if(this.value.length===7) document.getElementById('bulk-bg-color').value = this.value">
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 1: Upload -->
+    <div id="bulk-step-1">
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('csv-file').click()" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onFileDrop(event)">
+        <input type="file" id="csv-file" accept=".csv,.xlsx,.xls" onchange="onCSVUpload(this)">
+        <div class="dropzone-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <h3>Drop file CSV/Excel di sini</h3>
+        <p>atau klik untuk browse · Format: .csv, .xlsx</p>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <button class="btn btn-secondary btn-sm" onclick="downloadCSVTemplate()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Unduh Template CSV
+        </button>
+        <span style="font-size:12px;color:var(--text3);font-family:var(--font-mono)">Kolom: id, content, type, filename, foreground, background</span>
+      </div>
+    </div>
+
+    <!-- Step 2: Preview & Generate -->
+    <div id="bulk-step-2" style="display:none">
+      <div class="panel" style="margin-bottom:16px">
+        <div class="panel-header">
+          <div class="panel-title" id="bulk-file-name">data.csv</div>
+          <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+            <span class="badge badge-blue" id="bulk-row-count">0 baris</span>
+            <button class="btn btn-secondary btn-sm" onclick="resetBulk()">Ganti File</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="data-table" id="bulk-preview-table">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="progress-wrap" id="bulk-progress-wrap" style="display:none">
+        <div class="progress-label">
+          <span id="progress-text">Memproses...</span>
+          <span id="progress-pct">0%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progress-fill"></div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-bottom:20px">
+        <button class="btn btn-primary" onclick="startBulkGenerate()" id="bulk-gen-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Generate Semua
+        </button>
+        <button class="btn btn-secondary" onclick="resetBulk()">Batal</button>
+      </div>
+    </div>
+
+    <!-- Step 3: Download -->
+    <div id="bulk-step-3" style="display:none">
+      <div class="panel" style="margin-bottom:16px">
+        <div class="panel-body" style="text-align:center;padding:32px 40px 24px">
+          <div style="width:64px;height:64px;background:rgba(34,197,94,0.15);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;border:1px solid rgba(34,197,94,0.3)">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <h3 style="font-family:var(--font-head);font-size:20px;font-weight:700;margin-bottom:8px" id="bulk-done-title">Selesai!</h3>
+          <p style="color:var(--text2);font-size:13px;margin-bottom:20px" id="bulk-done-desc">Semua kode berhasil digenerate</p>
+          <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+            <button class="btn btn-primary" onclick="downloadZIP()" id="download-zip-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download ZIP
+            </button>
+            <button class="btn btn-secondary" onclick="resetBulk()">Generate Lagi</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Preview hasil tetap terlihat di sini -->
+      <div class="section-sep">Preview Hasil — <span id="bulk-preview-count" style="color:var(--brand3)"></span></div>
+      <div class="bulk-grid" id="bulk-grid"></div>
+    </div>
+  </div>
+
+  <!-- ===== PAGE: HISTORY ===== -->
+  <div class="page" id="page-history">
+    <div class="page-header">
+      <h2>Riwayat</h2>
+      <p>Kode yang pernah dibuat · tersimpan di browser</p>
+    </div>
+
+    <div class="history-toolbar">
+      <input type="text" class="form-control" placeholder="Cari konten atau tipe..." id="history-search" oninput="filterHistory()">
+      <select class="form-control" id="history-filter" style="width:140px" onchange="filterHistory()">
+        <option value="">Semua</option>
+        <option value="qr">QR Code</option>
+        <option value="barcode">Barcode</option>
+        <option value="fav">Favorit</option>
+      </select>
+      <button class="btn btn-secondary btn-sm" onclick="clearHistory()" style="margin-left:auto">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+        Hapus Semua
+      </button>
+    </div>
+
+    <div id="history-empty" style="text-align:center;padding:60px 20px;color:var(--text3);display:none">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto 12px;display:block;opacity:0.3"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <p style="font-family:var(--font-mono);font-size:13px">Belum ada riwayat tersimpan</p>
+    </div>
+
+    <div class="history-grid" id="history-grid"></div>
+  </div>
+
+  <!-- ===== PAGE: GUIDE ===== -->
+  <div class="page" id="page-guide">
+    <div class="page-header">
+      <h2>Panduan Penggunaan</h2>
+      <p>Cara pakai Single Mode, Bulk Mode, dan referensi format</p>
+    </div>
+
+    <div class="guide-section">
+      <h2>Single Mode — Langkah Cepat</h2>
+      <div class="guide-steps">
+        <div class="guide-step">
+          <div class="guide-step-num">1</div>
+          <div class="guide-step-text">
+            <h4>Pilih jenis kode</h4>
+            <p>Pilih QR Code atau Barcode, lalu pilih format konten (URL, teks, WiFi, EAN-13, dll).</p>
+          </div>
+        </div>
+        <div class="guide-step">
+          <div class="guide-step-num">2</div>
+          <div class="guide-step-text">
+            <h4>Isi konten</h4>
+            <p>Ketik teks, URL, atau isi field khusus (WiFi, Email, SMS). Preview akan diperbarui otomatis.</p>
+          </div>
+        </div>
+        <div class="guide-step">
+          <div class="guide-step-num">3</div>
+          <div class="guide-step-text">
+            <h4>Konfigurasi tampilan</h4>
+            <p>Sesuaikan warna, ukuran, margin, level koreksi, dan tambah logo overlay (khusus QR).</p>
+          </div>
+        </div>
+        <div class="guide-step">
+          <div class="guide-step-num">4</div>
+          <div class="guide-step-text">
+            <h4>Download atau simpan</h4>
+            <p>Pilih format (PNG/SVG/JPEG/PDF), beri nama file, lalu klik Download atau Simpan ke Riwayat.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="guide-section">
+      <h2>Bulk Mode — Format CSV</h2>
+      <p style="color:var(--text2);font-size:13px;margin-bottom:12px">Upload CSV dengan kolom wajib berikut. Unduh template untuk contoh lengkap.</p>
+      <div class="code-block">id,content,type,filename,foreground,background
+1,https://kta.go.id,qr,qr_kta_001,#000000,#ffffff
+2,8991234567890,ean13,barcode_produk_A,#1e40af,#ffffff
+3,HALO KTA,qr,qr_pesan,#059669,#f0fdf4
+4,ABCD1234,code128,barcode_kode,#000000,#ffffff</div>
+
+      <div style="margin-top:16px">
+        <div class="form-label" style="margin-bottom:10px">Penjelasan kolom</div>
+        <table class="data-table" style="background:var(--surface);border:1px solid var(--line);border-radius:var(--r)">
+          <thead>
+            <tr>
+              <th>Kolom</th><th>Wajib</th><th>Nilai valid</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>id</code></td><td><span class="badge badge-green">Ya</span></td><td>Angka unik</td></tr>
+            <tr><td><code>content</code></td><td><span class="badge badge-green">Ya</span></td><td>Teks, URL, dll</td></tr>
+            <tr><td><code>type</code></td><td><span class="badge badge-green">Ya</span></td><td>qr, ean13, ean8, code128, code39, itf14, upc</td></tr>
+            <tr><td><code>filename</code></td><td><span class="badge badge-amber">Opsional</span></td><td>Nama file tanpa ekstensi</td></tr>
+            <tr><td><code>foreground</code></td><td><span class="badge badge-amber">Opsional</span></td><td>Hex color (#000000)</td></tr>
+            <tr><td><code>background</code></td><td><span class="badge badge-amber">Opsional</span></td><td>Hex color (#ffffff)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="guide-section">
+      <h2>Jenis Kode yang Didukung</h2>
+      <div class="barcode-types-grid">
+        <div class="btype-card"><div class="btype-name">QR Code</div><div class="btype-desc">URL, teks, WiFi, vCard, email</div></div>
+        <div class="btype-card"><div class="btype-name">EAN-13</div><div class="btype-desc">13 digit, produk ritel global</div></div>
+        <div class="btype-card"><div class="btype-name">EAN-8</div><div class="btype-desc">8 digit, produk kecil</div></div>
+        <div class="btype-card"><div class="btype-name">UPC-A</div><div class="btype-desc">12 digit, standar Amerika</div></div>
+        <div class="btype-card"><div class="btype-name">CODE128</div><div class="btype-desc">Teks & angka, paling fleksibel</div></div>
+        <div class="btype-card"><div class="btype-name">CODE39</div><div class="btype-desc">Huruf kapital & angka</div></div>
+        <div class="btype-card"><div class="btype-name">ITF-14</div><div class="btype-desc">14 digit, logistik/gudang</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PAGE: ABOUT ===== -->
+  <div class="page" id="page-about">
+    <div class="about-hero">
+      <div class="about-logo">KTA</div>
+      <h2 style="font-family:var(--font-head);font-size:22px;font-weight:800;margin-bottom:8px">KTA GEN v1.0</h2>
+      <p style="color:var(--text2);font-size:14px;margin-bottom:4px">QR Code & Barcode Generator</p>
+      <p style="color:var(--text3);font-size:13px;font-family:var(--font-mono)">TIM KTA · Kesan Langitan</p>
+      <div style="margin-top:16px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
+        <span class="badge badge-green">100% Client-side</span>
+        <span class="badge badge-blue">Offline Ready</span>
+        <span class="badge badge-amber">No Server Upload</span>
+      </div>
+    </div>
+
+    <div class="guide-section">
+      <h2>Library Open Source</h2>
+      <div class="credits-grid">
+        <div class="credit-card"><div class="credit-name">QRCode.js</div><div class="credit-use">Generate QR Code · davidshimjs</div></div>
+        <div class="credit-card"><div class="credit-name">JsBarcode</div><div class="credit-use">Barcode generator · lindell</div></div>
+        <div class="credit-card"><div class="credit-name">JSZip</div><div class="credit-use">Buat file ZIP di browser</div></div>
+        <div class="credit-card"><div class="credit-name">FileSaver.js</div><div class="credit-use">Download file dari JS</div></div>
+        <div class="credit-card"><div class="credit-name">PapaParse</div><div class="credit-use">Parse CSV upload</div></div>
+        <div class="credit-card"><div class="credit-name">jsPDF</div><div class="credit-use">Export ke format PDF</div></div>
+        <div class="credit-card"><div class="credit-name">Google Fonts</div><div class="credit-use">Syne, IBM Plex Sans, DM Mono</div></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main-content -->
+
+<!-- Bottom Nav (mobile) -->
+<nav class="bottom-nav">
+  <div class="bottom-nav-inner">
+    <div class="bottom-nav-item active" data-bnav="home" onclick="navigateTo('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+      <span>Beranda</span>
+    </div>
+    <div class="bottom-nav-item" data-bnav="single" onclick="navigateTo('single')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h7v7h-7z"/></svg>
+      <span>Single</span>
+    </div>
+    <div class="bottom-nav-item" data-bnav="bulk" onclick="navigateTo('bulk')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/></svg>
+      <span>Bulk</span>
+    </div>
+    <div class="bottom-nav-item" data-bnav="history" onclick="navigateTo('history')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>Riwayat</span>
+    </div>
+    <div class="bottom-nav-item" data-bnav="guide" onclick="navigateTo('guide')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+      <span>Panduan</span>
+    </div>
+  </div>
+</nav>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <div class="toast-dot"></div>
+  <span id="toast-msg">Berhasil!</span>
+</div>
+
+<!-- ===== JAVASCRIPT ===== -->
+<script>
+/* ===================================
+   STATE
+=================================== */
+const state = {
+  mainType: 'qr',
+  qrSubtype: 'text',
+  barcodeSubtype: 'CODE128',
+  fgColor: '#000000',
+  bgColor: '#ffffff',
+  size: 300,
+  margin: 4,
+  ecLevel: 'M',
+  format: 'png',
+  logoDataURL: null,
+  logoEnabled: false,
+  showBarcodeText: true,
+  currentContent: '',
+  debounceTimer: null,
+  bulkData: [],
+  bulkResults: [],
+  currentZip: null,
+};
+
+/* ===================================
+   NAVIGATION
+=================================== */
+const pageTitles = {
+  home: 'Beranda', single: 'Single Mode',
+  bulk: 'Bulk Mode', history: 'Riwayat',
+  guide: 'Panduan', about: 'Tentang'
+};
+
+function navigateTo(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    n.classList.toggle('active', n.dataset.nav === page);
+  });
+  document.querySelectorAll('.bottom-nav-item').forEach(n => {
+    n.classList.toggle('active', n.dataset.bnav === page);
+  });
+  document.getElementById('topbar-title').textContent = pageTitles[page];
+  if (page === 'history') renderHistory();
+  window.scrollTo(0, 0);
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+/* ===================================
+   THEME
+=================================== */
+function toggleTheme() {
+  const isLight = document.documentElement.dataset.theme === 'light';
+  document.documentElement.dataset.theme = isLight ? '' : 'light';
+  localStorage.setItem('kta-theme', isLight ? 'dark' : 'light');
+  document.getElementById('theme-label').textContent = isLight ? 'Terang' : 'Gelap';
+}
+
+(function initTheme() {
+  const saved = localStorage.getItem('kta-theme');
+  if (saved === 'light') {
+    document.documentElement.dataset.theme = 'light';
+    document.getElementById('theme-label').textContent = 'Gelap';
+  }
+})();
+
+/* ===================================
+   RESPONSIVE
+=================================== */
+function checkMobile() {
+  const isMobile = window.innerWidth <= 768;
+  document.getElementById('menu-btn').style.display = isMobile ? 'flex' : 'none';
+}
+checkMobile();
+window.addEventListener('resize', checkMobile);
+
+/* ===================================
+   COLOR SYNC
+=================================== */
+function syncColorHex(pickerId, hexId) {
+  const val = document.getElementById(pickerId).value;
+  document.getElementById(hexId).value = val;
+  state[pickerId === 'fg-color' ? 'fgColor' : 'bgColor'] = val;
+}
+
+function syncColorPicker(hexId, pickerId) {
+  let val = document.getElementById(hexId).value;
+  if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+    document.getElementById(pickerId).value = val;
+    state[pickerId === 'fg-color' ? 'fgColor' : 'bgColor'] = val;
+  }
+}
+
+/* ===================================
+   TYPE SELECTION
+=================================== */
+function setMainType(type, el) {
+  state.mainType = type;
+  document.querySelectorAll('.type-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('qr-subtypes').style.display = type === 'qr' ? 'block' : 'none';
+  document.getElementById('barcode-subtypes').style.display = type === 'barcode' ? 'block' : 'none';
+  document.getElementById('qr-options').style.display = type === 'qr' ? 'block' : 'none';
+  document.getElementById('barcode-options').style.display = type === 'barcode' ? 'block' : 'none';
+  updateInputGroup();
+  onContentChange();
+}
+
+function setQRSubtype(subtype, el) {
+  state.qrSubtype = subtype;
+  document.querySelectorAll('#qr-subtypes .subtype-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  updateInputGroup();
+  onContentChange();
+}
+
+function setBarcodeSubtype(subtype, el) {
+  state.barcodeSubtype = subtype;
+  document.querySelectorAll('#barcode-subtypes .subtype-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  onContentChange();
+}
+
+function updateInputGroup() {
+  const groups = ['text', 'wifi', 'email', 'sms'];
+  groups.forEach(g => document.getElementById('input-' + g + '-group').style.display = 'none');
+  const labelEl = document.getElementById('content-label');
+
+  if (state.mainType === 'barcode') {
+    document.getElementById('input-text-group').style.display = 'block';
+    labelEl.textContent = 'Isi data barcode *';
+    document.getElementById('content-input').placeholder = 'Masukkan data...';
+    return;
+  }
+
+  const placeholders = {
+    text: 'Ketik teks bebas...',
+    url: 'https://example.com',
+    phone: '+628123456789',
+  };
+  const labels = {
+    text: 'Teks bebas *', url: 'URL / link *',
+    wifi: 'WiFi', email: 'Email', sms: 'SMS',
+    phone: 'Nomor telepon *',
+  };
+
+  labelEl.textContent = labels[state.qrSubtype] || 'Konten *';
+
+  if (state.qrSubtype === 'wifi') {
+    document.getElementById('input-wifi-group').style.display = 'block';
+  } else if (state.qrSubtype === 'email') {
+    document.getElementById('input-email-group').style.display = 'block';
+  } else if (state.qrSubtype === 'sms') {
+    document.getElementById('input-sms-group').style.display = 'block';
+  } else {
+    document.getElementById('input-text-group').style.display = 'block';
+    document.getElementById('content-input').placeholder = placeholders[state.qrSubtype] || 'Masukkan konten...';
+  }
+}
+
+/* ===================================
+   CONTENT CHANGE / DEBOUNCE
+=================================== */
+function onContentChange() {
+  clearTimeout(state.debounceTimer);
+  state.debounceTimer = setTimeout(generatePreview, 280);
+}
+
+function updateSizeLabel() {
+  state.size = parseInt(document.getElementById('size-range').value);
+  document.getElementById('size-val').textContent = state.size + ' px';
+}
+
+function updateMarginLabel() {
+  state.margin = parseInt(document.getElementById('margin-range').value);
+  document.getElementById('margin-val').textContent = state.margin;
+}
+
+function setEC(level, el) {
+  state.ecLevel = level;
+  document.querySelectorAll('.ec-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  onContentChange();
+}
+
+function setFormat(fmt, el) {
+  state.format = fmt;
+  document.querySelectorAll('.fmt-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+/* ===================================
+   BUILD CONTENT STRING
+=================================== */
+function buildContent() {
+  if (state.mainType === 'barcode') {
+    return document.getElementById('content-input').value.trim();
+  }
+  switch (state.qrSubtype) {
+    case 'text': return document.getElementById('content-input').value.trim();
+    case 'url':  return document.getElementById('content-input').value.trim();
+    case 'phone':return 'tel:' + document.getElementById('content-input').value.trim();
+    case 'wifi': {
+      const ssid = document.getElementById('wifi-ssid').value;
+      const pass = document.getElementById('wifi-pass').value;
+      const enc  = document.getElementById('wifi-enc').value;
+      if (!ssid) return '';
+      return `WIFI:T:${enc};S:${ssid};P:${pass};;`;
+    }
+    case 'email': {
+      const to   = document.getElementById('email-to').value;
+      const sub  = encodeURIComponent(document.getElementById('email-subject').value);
+      const body = encodeURIComponent(document.getElementById('email-body').value);
+      if (!to) return '';
+      return `mailto:${to}?subject=${sub}&body=${body}`;
+    }
+    case 'sms': {
+      const to  = document.getElementById('sms-to').value;
+      const msg = encodeURIComponent(document.getElementById('sms-body').value);
+      if (!to) return '';
+      return `sms:${to}?body=${msg}`;
+    }
+    default: return '';
+  }
+}
+
+/* ===================================
+   VALIDATION
+=================================== */
+function validateContent(content) {
+  if (!content) return 'Konten tidak boleh kosong';
+  if (state.mainType === 'barcode') {
+    const fmt = state.barcodeSubtype;
+    if (fmt === 'EAN13' && !/^\d{12,13}$/.test(content)) return 'EAN-13 harus 12-13 digit angka';
+    if (fmt === 'EAN8'  && !/^\d{7,8}$/.test(content))   return 'EAN-8 harus 7-8 digit angka';
+    if (fmt === 'UPC'   && !/^\d{11,12}$/.test(content)) return 'UPC-A harus 11-12 digit angka';
+    if (fmt === 'ITF14' && !/^\d{13,14}$/.test(content)) return 'ITF-14 harus 13-14 digit angka';
+  }
+  return null;
+}
+
+/* ===================================
+   GENERATE PREVIEW
+=================================== */
+function generatePreview() {
+  const content = buildContent();
+  state.currentContent = content;
+  const err = validateContent(content);
+  const errEl = document.getElementById('content-error');
+
+  if (err) {
+    if (errEl) { errEl.textContent = err; errEl.classList.add('show'); }
+    showPlaceholder();
+    return;
+  }
+  if (errEl) errEl.classList.remove('show');
+
+  if (!content) { showPlaceholder(); return; }
+
+  state.fgColor = document.getElementById('fg-hex').value || '#000000';
+  state.bgColor = document.getElementById('bg-hex').value || '#ffffff';
+  state.size    = parseInt(document.getElementById('size-range').value);
+  state.margin  = parseInt(document.getElementById('margin-range').value);
+
+  document.getElementById('preview-wrap').style.background = state.bgColor;
+
+  if (state.mainType === 'qr') {
+    generateQR(content);
+  } else {
+    generateBarcode(content);
+  }
+}
+
+function showPlaceholder() {
+  document.getElementById('preview-placeholder').style.display = 'block';
+  document.getElementById('qr-canvas').style.display = 'none';
+  document.getElementById('barcode-canvas').style.display = 'none';
+  document.getElementById('preview-info').style.display = 'none';
+  document.getElementById('preview-status').style.display = 'none';
+}
+
+/* ===================================
+   QR CODE
+=================================== */
+let qrInstance = null;
+
+function generateQR(content) {
+  const wrap = document.getElementById('qr-canvas');
+  wrap.innerHTML = '';
+
+  const ecLevel = state.logoEnabled && state.logoDataURL ? QRCode.CorrectLevel.H
+    : ({ L: QRCode.CorrectLevel.L, M: QRCode.CorrectLevel.M, Q: QRCode.CorrectLevel.Q, H: QRCode.CorrectLevel.H }[state.ecLevel] || QRCode.CorrectLevel.M);
+
+  try {
+    new QRCode(wrap, {
+      text: content,
+      width: state.size,
+      height: state.size,
+      colorDark: state.fgColor,
+      colorLight: state.bgColor,
+      correctLevel: ecLevel,
+    });
+
+    setTimeout(() => {
+      if (state.logoEnabled && state.logoDataURL) {
+        overlayLogo(wrap, state.size);
+      }
+      document.getElementById('preview-placeholder').style.display = 'none';
+      wrap.style.display = 'flex';
+      wrap.style.alignItems = 'center';
+      wrap.style.justifyContent = 'center';
+      document.getElementById('barcode-canvas').style.display = 'none';
+      updatePreviewInfo(content);
+    }, 80);
+  } catch(e) {
+    showToast('Gagal generate QR: ' + e.message, 'error');
+  }
+}
+
+function overlayLogo(wrap, size) {
+  const canvas = wrap.querySelector('canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const logoSize = size * 0.22;
+  const x = (size - logoSize) / 2;
+  const y = (size - logoSize) / 2;
+  const img = new Image();
+  img.onload = () => {
+    ctx.fillStyle = '#ffffff';
+    const pad = 6;
+    ctx.fillRect(x - pad, y - pad, logoSize + pad*2, logoSize + pad*2);
+    ctx.drawImage(img, x, y, logoSize, logoSize);
+  };
+  img.src = state.logoDataURL;
+}
+
+/* ===================================
+   BARCODE
+=================================== */
+function generateBarcode(content) {
+  const svg = document.getElementById('barcode-canvas');
+
+  try {
+    JsBarcode(svg, content, {
+      format: state.barcodeSubtype,
+      lineColor: state.fgColor,
+      background: state.bgColor,
+      width: 2,
+      height: Math.round(state.size * 0.4),
+      displayValue: document.getElementById('show-text-toggle').checked,
+      margin: state.margin * 4,
+      fontSize: 14,
+      fontOptions: '400',
+      font: 'IBM Plex Sans',
+    });
+
+    document.getElementById('preview-placeholder').style.display = 'none';
+    document.getElementById('qr-canvas').style.display = 'none';
+    svg.style.display = 'block';
+    svg.style.maxWidth = '100%';
+    updatePreviewInfo(content);
+  } catch(e) {
+    showToast('Format tidak valid: ' + e.message, 'error');
+    showPlaceholder();
+  }
+}
+
+/* ===================================
+   PREVIEW INFO
+=================================== */
+function updatePreviewInfo(content) {
+  document.getElementById('preview-info').style.display = 'block';
+  document.getElementById('preview-status').style.display = 'inline-flex';
+  document.getElementById('info-size').textContent = state.size + 'px';
+  document.getElementById('info-type').textContent = state.mainType === 'qr' ? 'QR' : state.barcodeSubtype;
+  document.getElementById('info-chars').textContent = content.length;
+}
+
+/* ===================================
+   LOGO
+=================================== */
+function toggleLogoOption() {
+  state.logoEnabled = document.getElementById('logo-toggle').checked;
+  document.getElementById('logo-option').style.display = state.logoEnabled ? 'block' : 'none';
+}
+
+function onLogoUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    state.logoDataURL = e.target.result;
+    document.getElementById('logo-img').src = e.target.result;
+    document.getElementById('logo-filename').textContent = file.name;
+    document.getElementById('logo-placeholder').style.display = 'none';
+    document.getElementById('logo-preview-container').style.display = 'block';
+    // Force EC to H
+    state.ecLevel = 'H';
+    document.querySelectorAll('.ec-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.ec-btn')[3].classList.add('active');
+    onContentChange();
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeLogo(e) {
+  e.stopPropagation();
+  state.logoDataURL = null;
+  document.getElementById('logo-file').value = '';
+  document.getElementById('logo-img').src = '';
+  document.getElementById('logo-placeholder').style.display = 'block';
+  document.getElementById('logo-preview-container').style.display = 'none';
+  onContentChange();
+}
+
+/* ===================================
+   CANVAS HELPER — get final canvas
+=================================== */
+function getFinalCanvas() {
+  return new Promise((resolve) => {
+    if (state.mainType === 'qr') {
+      const qrWrap = document.getElementById('qr-canvas');
+      const canvas = qrWrap.querySelector('canvas');
+      if (canvas) resolve(canvas);
+      else reject('No QR canvas');
+    } else {
+      const svg = document.getElementById('barcode-canvas');
+      const svgData = new XMLSerializer().serializeToString(svg);
+      const img = new Image();
+      const blob = new Blob([svgData], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(blob);
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = img.width; c.height = img.height;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = state.bgColor;
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        resolve(c);
+      };
+      img.src = url;
+    }
+  });
+}
+
+function getSVGString() {
+  if (state.mainType === 'qr') {
+    const qrWrap = document.getElementById('qr-canvas');
+    const canvas = qrWrap.querySelector('canvas');
+    if (!canvas) return null;
+    // Convert canvas QR to SVG-like PNG data
+    return null; // Use canvas path for QR SVG
+  } else {
+    return new XMLSerializer().serializeToString(document.getElementById('barcode-canvas'));
+  }
+}
+
+/* ===================================
+   DOWNLOAD
+=================================== */
+async function downloadCode() {
+  if (!state.currentContent) { showToast('Generate kode terlebih dahulu', 'error'); return; }
+  const filename = document.getElementById('filename-input').value || 'kode-kta';
+
+  try {
+    if (state.format === 'svg' && state.mainType === 'barcode') {
+      const svgStr = new XMLSerializer().serializeToString(document.getElementById('barcode-canvas'));
+      const blob = new Blob([svgStr], { type: 'image/svg+xml' });
+      saveAs(blob, filename + '.svg');
+    } else if (state.format === 'pdf') {
+      await downloadAsPDF(filename);
+    } else {
+      const canvas = await getFinalCanvas();
+      canvas.toBlob(blob => saveAs(blob, filename + '.' + state.format), 'image/' + state.format, 0.95);
+    }
+    showToast('Download berhasil: ' + filename + '.' + state.format);
+  } catch(e) {
+    showToast('Download gagal: ' + e.message, 'error');
+  }
+}
+
+async function downloadAsPDF(filename) {
+  const { jsPDF } = window.jspdf;
+  const canvas = await getFinalCanvas();
+  const imgData = canvas.toDataURL('image/png');
+  const pdf = new jsPDF({
+    orientation: canvas.width > canvas.height ? 'landscape' : 'portrait',
+    unit: 'px', format: [canvas.width + 40, canvas.height + 40],
+  });
+  pdf.addImage(imgData, 'PNG', 20, 20, canvas.width, canvas.height);
+  pdf.save(filename + '.pdf');
+}
+
+/* ===================================
+   HISTORY
+=================================== */
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem('kta-history') || '[]'); }
+  catch { return []; }
+}
+
+function saveHistory(arr) {
+  localStorage.setItem('kta-history', JSON.stringify(arr.slice(0, 50)));
+  updateHistoryBadge();
+}
+
+function updateHistoryBadge() {
+  const h = getHistory();
+  const badge = document.getElementById('history-count-badge');
+  if (h.length > 0) {
+    badge.style.display = 'inline-flex';
+    badge.textContent = h.length + ' tersimpan';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+function saveToHistory() {
+  if (!state.currentContent) { showToast('Generate kode terlebih dahulu', 'error'); return; }
+
+  getFinalCanvas().then(canvas => {
+    const dataURL = canvas.toDataURL('image/png', 0.6);
+    const h = getHistory();
+    const entry = {
+      id: Date.now(),
+      type: state.mainType,
+      subtype: state.mainType === 'qr' ? state.qrSubtype : state.barcodeSubtype,
+      content: state.currentContent,
+      fgColor: state.fgColor,
+      bgColor: state.bgColor,
+      size: state.size,
+      thumbnail: dataURL,
+      date: new Date().toLocaleString('id-ID'),
+      fav: false,
+    };
+    h.unshift(entry);
+    saveHistory(h);
+    showToast('Tersimpan ke riwayat');
+  }).catch(() => showToast('Gagal menyimpan', 'error'));
+}
+
+function renderHistory(filtered) {
+  const h = filtered || getHistory();
+  const grid = document.getElementById('history-grid');
+  const empty = document.getElementById('history-empty');
+  grid.innerHTML = '';
+
+  if (h.length === 0) {
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  h.forEach(entry => {
+    const card = document.createElement('div');
+    card.className = 'history-card';
+    card.innerHTML = `
+      <div class="history-card-img">
+        <img src="${entry.thumbnail}" alt="kode" style="max-width:88px;max-height:88px;object-fit:contain">
+      </div>
+      <div class="history-card-info">
+        <div class="history-card-type">${entry.type.toUpperCase()} · ${entry.subtype}</div>
+        <div class="history-card-content" title="${entry.content}">${entry.content}</div>
+        <div class="history-card-date">${entry.date}</div>
+        <div class="history-card-actions">
+          <button class="btn btn-secondary btn-sm" onclick="reloadFromHistory(${entry.id})">Buka</button>
+          <button class="fav-btn ${entry.fav ? 'active' : ''}" onclick="toggleFav(${entry.id}, this)" title="Favorit">
+            <svg viewBox="0 0 24 24" fill="${entry.fav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </button>
+          <button class="fav-btn" onclick="deleteHistory(${entry.id})" title="Hapus">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+          </button>
+        </div>
+      </div>`;
+    grid.appendChild(card);
+  });
+  updateHistoryBadge();
+}
+
+function filterHistory() {
+  const q     = document.getElementById('history-search').value.toLowerCase();
+  const ftype = document.getElementById('history-filter').value;
+  let h = getHistory();
+  if (q) h = h.filter(e => e.content.toLowerCase().includes(q) || e.type.includes(q));
+  if (ftype === 'qr')      h = h.filter(e => e.type === 'qr');
+  if (ftype === 'barcode') h = h.filter(e => e.type === 'barcode');
+  if (ftype === 'fav')     h = h.filter(e => e.fav);
+  renderHistory(h);
+}
+
+function toggleFav(id, btn) {
+  const h = getHistory();
+  const idx = h.findIndex(e => e.id === id);
+  if (idx < 0) return;
+  h[idx].fav = !h[idx].fav;
+  saveHistory(h);
+  btn.classList.toggle('active');
+  const svgEl = btn.querySelector('svg');
+  svgEl.setAttribute('fill', h[idx].fav ? 'currentColor' : 'none');
+}
+
+function deleteHistory(id) {
+  let h = getHistory().filter(e => e.id !== id);
+  saveHistory(h);
+  renderHistory();
+}
+
+function clearHistory() {
+  if (!confirm('Hapus semua riwayat?')) return;
+  localStorage.removeItem('kta-history');
+  renderHistory();
+  showToast('Riwayat dihapus');
+}
+
+function reloadFromHistory(id) {
+  const h = getHistory();
+  const entry = h.find(e => e.id === id);
+  if (!entry) return;
+  navigateTo('single');
+  setTimeout(() => {
+    setMainType(entry.type, document.querySelector(`.type-tab${entry.type === 'qr' ? '' : ':nth-child(2)'}`));
+    document.getElementById('content-input').value = entry.content;
+    document.getElementById('fg-color').value = entry.fgColor;
+    document.getElementById('fg-hex').value  = entry.fgColor;
+    document.getElementById('bg-color').value = entry.bgColor;
+    document.getElementById('bg-hex').value  = entry.bgColor;
+    document.getElementById('size-range').value = entry.size;
+    updateSizeLabel();
+    state.fgColor = entry.fgColor;
+    state.bgColor = entry.bgColor;
+    onContentChange();
+  }, 100);
+}
+
+/* ===================================
+   BULK MODE
+=================================== */
+function onDragOver(e) {
+  e.preventDefault();
+  document.getElementById('dropzone').classList.add('drag-over');
+}
+
+function onDragLeave() {
+  document.getElementById('dropzone').classList.remove('drag-over');
+}
+
+function onFileDrop(e) {
+  e.preventDefault();
+  onDragLeave();
+  const file = e.dataTransfer.files[0];
+  if (file) processCSVFile(file);
+}
+
+function onCSVUpload(input) {
+  const file = input.files[0];
+  if (file) processUploadFile(file);
+}
+
+function processUploadFile(file) {
+  document.getElementById('bulk-file-name').textContent = file.name;
+  const ext = file.name.split('.').pop().toLowerCase();
+
+  if (ext === 'xlsx' || ext === 'xls') {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const wb = XLSX.read(e.target.result, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const data = XLSX.utils.sheet_to_json(ws, { defval: '' });
+        if (!data.length) { showToast('File kosong atau format salah', 'error'); return; }
+        state.bulkData = data;
+        showBulkPreview(data);
+      } catch(err) {
+        showToast('Gagal baca file Excel: ' + err.message, 'error');
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  } else {
+    // Fallback CSV
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: (results) => {
+        state.bulkData = results.data;
+        showBulkPreview(results.data);
+      },
+      error: () => showToast('Gagal baca file CSV', 'error'),
+    });
+  }
+}
+
+function showBulkPreview(data) {
+  if (!data.length) { showToast('File kosong atau format salah', 'error'); return; }
+  document.getElementById('bulk-step-1').style.display = 'none';
+  document.getElementById('bulk-step-2').style.display = 'block';
+  document.getElementById('step-1').classList.remove('active');
+  document.getElementById('step-1').classList.add('done');
+  document.getElementById('step-2').classList.add('active');
+  document.getElementById('bulk-row-count').textContent = data.length + ' baris';
+
+  const keys = Object.keys(data[0]);
+  const table = document.getElementById('bulk-preview-table');
+  table.querySelector('thead').innerHTML = '<tr>' + keys.map(k => `<th>${k}</th>`).join('') + '</tr>';
+  const tbody = table.querySelector('tbody');
+  tbody.innerHTML = '';
+  data.slice(0, 8).forEach(row => {
+    tbody.innerHTML += '<tr>' + keys.map(k => `<td>${row[k] || ''}</td>`).join('') + '</tr>';
+  });
+  if (data.length > 8) {
+    tbody.innerHTML += `<tr><td colspan="${keys.length}" style="text-align:center;color:var(--text3);font-style:italic">... dan ${data.length - 8} baris lainnya</td></tr>`;
+  }
+}
+
+async function startBulkGenerate() {
+  const data = state.bulkData;
+  if (!data.length) return;
+
+  const btn = document.getElementById('bulk-gen-btn');
+  btn.disabled = true;
+  btn.textContent = 'Memproses...';
+
+  const progressWrap = document.getElementById('bulk-progress-wrap');
+  const progressFill = document.getElementById('progress-fill');
+  const progressText = document.getElementById('progress-text');
+  const progressPct  = document.getElementById('progress-pct');
+  const grid         = document.getElementById('bulk-grid');
+
+  progressWrap.style.display = 'block';
+  grid.innerHTML = '';
+  state.bulkResults = [];
+  state.currentZip  = new JSZip();
+  let successCount = 0;
+
+  for (let i = 0; i < data.length; i++) {
+    const row = data[i];
+    const pct = Math.round(((i + 1) / data.length) * 100);
+    progressFill.style.width = pct + '%';
+    progressText.textContent = `Memproses baris ${i+1} dari ${data.length}`;
+    progressPct.textContent  = pct + '%';
+
+    try {
+      const imgData = await generateBulkItem(row);
+      if (imgData) {
+        const fname = (row.filename || `kode_${row.id || i+1}`) + '.png';
+        state.currentZip.file(fname, imgData.split(',')[1], { base64: true });
+        state.bulkResults.push({ fname, content: row.content, type: row.type, imgData });
+
+        // Thumbnail langsung masuk ke grid di step-3
+        const thumb = document.createElement('div');
+        thumb.className = 'bulk-thumb';
+        thumb.innerHTML = `<img src="${imgData}" alt=""><div class="bulk-thumb-name">${fname}</div>`;
+        grid.appendChild(thumb);
+        successCount++;
+      }
+    } catch(e) {
+      console.warn('Baris ' + (i+1) + ' gagal:', e.message);
+    }
+
+    await new Promise(r => setTimeout(r, 10));
+  }
+
+  // Index CSV
+  const indexCSV = 'filename,content,type\n' + state.bulkResults.map(r => `${r.fname},${r.content},${r.type}`).join('\n');
+  state.currentZip.file('index.csv', indexCSV);
+
+  // Tampilkan step-3 (grid sudah terisi di sana)
+  btn.disabled = false;
+  document.getElementById('bulk-step-2').style.display = 'none';
+  document.getElementById('bulk-step-3').style.display = 'block';
+  document.getElementById('step-2').classList.remove('active');
+  document.getElementById('step-2').classList.add('done');
+  document.getElementById('step-3').classList.add('active');
+  document.getElementById('bulk-done-title').textContent = `Selesai! ${successCount} kode dibuat`;
+  document.getElementById('bulk-done-desc').textContent  = `${successCount} dari ${data.length} baris berhasil digenerate`;
+  document.getElementById('bulk-preview-count').textContent = `${successCount} file`;
+}
+
+function generateBulkItem(row) {
+  return new Promise((resolve, reject) => {
+    const content  = (row.content || '').toString().trim();
+
+    // Ambil nilai dari template jika kolom CSV kosong
+    const type     = (row.type || document.getElementById('bulk-default-type').value).toString().toLowerCase();
+    const fgColor  = row.foreground || document.getElementById('bulk-fg-color').value || '#000000';
+    const bgColor  = row.background || document.getElementById('bulk-bg-color').value || '#ffffff';
+    const size     = parseInt(document.getElementById('bulk-size').value) || 300;
+    const margin   = parseInt(document.getElementById('bulk-margin').value) ?? 4;
+
+    if (!content) { reject(new Error('Empty content')); return; }
+
+    // Helper: gambar kode ke canvas dengan margin standar
+    function addMarginToCanvas(srcCanvas, marginPx, bg) {
+      const c = document.createElement('canvas');
+      c.width  = srcCanvas.width  + marginPx * 2;
+      c.height = srcCanvas.height + marginPx * 2;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(srcCanvas, marginPx, marginPx);
+      return c;
+    }
+
+    if (type === 'qr') {
+      const div = document.createElement('div');
+      try {
+        new QRCode(div, {
+          text: content, width: size, height: size,
+          colorDark: fgColor, colorLight: bgColor,
+          correctLevel: QRCode.CorrectLevel.M,
+          // margin dikontrol di addMarginToCanvas, bukan di sini
+        });
+        setTimeout(() => {
+          const c = div.querySelector('canvas');
+          if (!c) { reject(new Error('No canvas')); return; }
+          // Margin standar: 4 modul = ~13% dari ukuran, minimal 16px
+          const marginPx = Math.max(16, Math.round(size * margin / 30));
+          const final = addMarginToCanvas(c, marginPx, bgColor);
+          resolve(final.toDataURL('image/png'));
+        }, 60);
+      } catch(e) { reject(e); }
+    } else {
+      const fmtMap = { ean13:'EAN13', ean8:'EAN8', code128:'CODE128', code39:'CODE39', itf14:'ITF14', upc:'UPC' };
+      const fmt    = fmtMap[type] || 'CODE128';
+      const svg    = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      try {
+        JsBarcode(svg, content, {
+          format: fmt, lineColor: fgColor, background: bgColor,
+          width: 2, height: 80, displayValue: true,
+          margin: margin * 2,  // margin standar barcode dalam pixel
+        });
+        const svgStr = new XMLSerializer().serializeToString(svg);
+        const img = new Image();
+        const blob = new Blob([svgStr], { type: 'image/svg+xml' });
+        const url  = URL.createObjectURL(blob);
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = img.width; c.height = img.height;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = bgColor;
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.drawImage(img, 0, 0);
+          URL.revokeObjectURL(url);
+          resolve(c.toDataURL('image/png'));
+        };
+        img.onerror = () => reject(new Error('SVG load failed'));
+        img.src = url;
+      } catch(e) { reject(e); }
+    }
+  });
+}
+
+async function downloadZIP() {
+  if (!state.currentZip) return;
+  const btn = document.getElementById('download-zip-btn');
+  btn.textContent = 'Menyiapkan ZIP...';
+  btn.disabled = true;
+  try {
+    const blob = await state.currentZip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+    saveAs(blob, 'kta-kode-' + Date.now() + '.zip');
+    showToast('ZIP berhasil diunduh!');
+  } catch(e) {
+    showToast('Gagal buat ZIP: ' + e.message, 'error');
+  }
+  btn.textContent = 'Download ZIP';
+  btn.disabled = false;
+}
+
+function resetBulk() {
+  state.bulkData = [];
+  state.bulkResults = [];
+  state.currentZip  = null;
+  document.getElementById('csv-file').value = '';
+  document.getElementById('bulk-step-1').style.display = 'block';
+  document.getElementById('bulk-step-2').style.display = 'none';
+  document.getElementById('bulk-step-3').style.display = 'none';
+  document.getElementById('bulk-progress-wrap').style.display = 'none';
+  document.getElementById('bulk-grid').innerHTML = '';
+  ['step-1','step-2','step-3'].forEach(s => document.getElementById(s).classList.remove('active','done'));
+  document.getElementById('step-1').classList.add('active');
+  document.getElementById('progress-fill').style.width = '0%';
+}
+
+function downloadCSVTemplate() {
+  const headers = ['id', 'content', 'type', 'filename', 'foreground', 'background'];
+  const example = [1, 'https://kta.go.id', 'qr', 'qr_kta_001', '#000000', '#ffffff'];
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet([headers, example]);
+
+  // Lebar kolom otomatis
+  ws['!cols'] = [{ wch: 6 }, { wch: 30 }, { wch: 10 }, { wch: 20 }, { wch: 14 }, { wch: 14 }];
+
+  XLSX.utils.book_append_sheet(wb, ws, 'Template');
+  XLSX.writeFile(wb, 'template-kta-bulk.xlsx');
+  showToast('Template Excel diunduh');
+}
+
+/* ===================================
+   TOAST
+=================================== */
+let toastTimer;
+function showToast(msg, type = 'success') {
+  const toast = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  toast.className = 'toast ' + type + ' show';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+/* ===================================
+   INIT
+=================================== */
+updateHistoryBadge();
+updateInputGroup();
+</script>
+</body>
+</html>
